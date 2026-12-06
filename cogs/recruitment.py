@@ -20,7 +20,7 @@ recruitment_messages = {}
 # 초대 링크
 INVITE_LINK = (
     "https://discord.com/oauth2/authorize?client_id=1570426237137059850"
-    "&permissions=377974039552&integration_type=0&scope=bot+applications.commands"
+    "&permissions=377974123520&integration_type=0&scope=bot+applications.commands"
 )
 
 
