@@ -293,6 +293,114 @@ class BattleView(discord.ui.View):
 
         await interaction.response.send_message("참여 목록에 없습니다.", ephemeral=True, delete_after=5)
 
+    @discord.ui.button(
+        label="참여자 삭제",
+        style=discord.ButtonStyle.secondary,
+        custom_id="remove_participant_btn",
+        row=1,
+    )
+    async def remove_participant_callback(
+        self, interaction: discord.Interaction, button: discord.ui.Button
+    ):
+        if interaction.user.id != self.author_id:
+            await interaction.response.send_message(
+                "❌ 공고 작성자만 참여자를 삭제할 수 있습니다.",
+                ephemeral=True,
+                delete_after=5,
+            )
+            return
+
+        participants = [
+            (index, player)
+            for index, player in enumerate(self.players)
+            if player is not None and not _is_same_player(player, interaction.user)
+        ]
+        if not participants:
+            await interaction.response.send_message(
+                "삭제할 참여자가 없습니다.",
+                ephemeral=True,
+                delete_after=5,
+            )
+            return
+
+        view = ParticipantRemovalView(self, interaction.message, participants)
+        await interaction.response.send_message(
+            "삭제할 참여자를 선택하세요.",
+            view=view,
+            ephemeral=True,
+        )
+
+
+class ParticipantRemovalSelect(discord.ui.Select):
+    def __init__(
+        self,
+        battle_view: BattleView,
+        post_message: discord.Message,
+        participants: List[tuple[int, object]],
+    ):
+        self.battle_view = battle_view
+        self.post_message = post_message
+        options = []
+        for index, player in participants:
+            player_id = _serialize_player_id(player)
+            member = (
+                post_message.guild.get_member(player_id)
+                if post_message.guild and player_id
+                else None
+            )
+            label = _display_name(member or player) or f"참여자 {index + 1}"
+            options.append(
+                discord.SelectOption(
+                    label=label[:100],
+                    value=str(index),
+                    description=f"{index + 1}번 슬롯",
+                )
+            )
+
+        super().__init__(
+            placeholder="삭제할 참여자를 선택하세요...",
+            min_values=1,
+            max_values=1,
+            options=options,
+        )
+
+    async def callback(self, interaction: discord.Interaction):
+        if interaction.user.id != self.battle_view.author_id:
+            await interaction.response.send_message(
+                "❌ 공고 작성자만 참여자를 삭제할 수 있습니다.",
+                ephemeral=True,
+            )
+            return
+
+        index = int(self.values[0])
+        player = self.battle_view.players[index]
+        if player is None or _is_same_player(player, interaction.user):
+            await interaction.response.send_message(
+                "❌ 해당 참여자를 찾을 수 없습니다.",
+                ephemeral=True,
+            )
+            return
+
+        self.battle_view.players[index] = None
+        self.battle_view.save_players()
+        await interaction.response.defer(ephemeral=True)
+        await self.post_message.edit(embed=self.battle_view.create_embed())
+        await interaction.followup.send(
+            "✅ 참여자를 삭제하고 자리를 비웠습니다.",
+            ephemeral=True,
+        )
+
+
+class ParticipantRemovalView(discord.ui.View):
+    def __init__(
+        self,
+        battle_view: BattleView,
+        post_message: discord.Message,
+        participants: List[tuple[int, object]],
+    ):
+        super().__init__(timeout=60)
+        self.add_item(ParticipantRemovalSelect(battle_view, post_message, participants))
+
 
 def load_battle_data() -> dict:
     """저장된 배틀 데이터 로드"""
