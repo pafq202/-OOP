@@ -20,7 +20,7 @@ recruitment_messages = {}
 # 초대 링크
 INVITE_LINK = (
     "https://discord.com/oauth2/authorize?client_id=1570426237137059850"
-    "&permissions=216064&integration_type=0&scope=bot+applications.commands"
+    "&permissions=377974039552&integration_type=0&scope=bot+applications.commands"
 )
 
 
@@ -1354,8 +1354,7 @@ class Recruitment(commands.Cog):
         embed = discord.Embed(
             title="🔗 모집공고2 초대 링크",
             description="아래 링크를 클릭하여 봇을 서버에 초대하세요!\n\n"
-            "✅ 봇 권한(최소): 채널 보기, 메시지 보내기, 링크 임베드, 메시지 기록 보기, 모두 멘션하기\n"
-            "✅ 구인 공고 게시 및 멘션 기능에 필요한 권한만 요청합니다",
+            "초대 화면에서 요청된 권한을 확인하세요.",
             color=discord.Color.blue(),
             url=INVITE_LINK,
         )
