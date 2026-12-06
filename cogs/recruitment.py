@@ -385,10 +385,12 @@ class ParticipantRemovalSelect(discord.ui.Select):
         self.battle_view.save_players()
         await interaction.response.defer(ephemeral=True)
         await self.post_message.edit(embed=self.battle_view.create_embed())
-        await interaction.followup.send(
+        notification = await interaction.followup.send(
             "✅ 참여자를 삭제하고 자리를 비웠습니다.",
             ephemeral=True,
+            wait=True,
         )
+        await notification.delete(delay=4)
 
 
 class ParticipantRemovalView(discord.ui.View):
@@ -475,6 +477,7 @@ class GameTimeModal(discord.ui.Modal, title="게임 시간 설정"):
         await interaction.response.send_message(
             f"✅ 게임 시간이 '{self.game_time.value}'로 설정되었습니다!",
             ephemeral=True,
+            delete_after=4,
         )
         await self.cog.check_and_start_recruitment(self.user_id, interaction)
 
@@ -509,6 +512,7 @@ class GameTypeModal(discord.ui.Modal, title="게임 종류 설정"):
         await interaction.response.send_message(
             f"✅ 게임 종류가 '{self.game_type.value}'로 설정되었습니다!",
             ephemeral=True,
+            delete_after=4,
         )
         await self.cog.check_and_start_recruitment(self.user_id, interaction)
 
@@ -563,6 +567,7 @@ class PlayerCountModal(discord.ui.Modal, title="인원 설정"):
             await interaction.response.send_message(
                 f"✅ 모집 인원이 {count}명({player_type})으로 설정되었습니다!",
                 ephemeral=True,
+                delete_after=4,
             )
             await self.cog.check_and_start_recruitment(self.user_id, interaction)
 
@@ -780,7 +785,7 @@ class WhitelistSelect(discord.ui.Select):
             description=description,
             color=discord.Color.green(),
         )
-        await interaction.response.edit_message(embed=embed, view=None)
+        await interaction.response.edit_message(embed=embed, view=None, delete_after=4)
 
 
 class WhitelistResetButton(discord.ui.Button):
@@ -797,7 +802,7 @@ class WhitelistResetButton(discord.ui.Button):
             "`/설정`으로 채널을 다시 등록해주세요.",
             color=discord.Color.green(),
         )
-        await interaction.response.edit_message(embed=embed, view=None)
+        await interaction.response.edit_message(embed=embed, view=None, delete_after=4)
 
 
 class WhitelistView(discord.ui.View):
@@ -1314,7 +1319,10 @@ class Recruitment(commands.Cog):
             await interaction.followup.send(f"❌ 오류: {str(e)}", ephemeral=True)
             return
 
-        await interaction.followup.send("✅ 구인 공고가 수정되었습니다!", ephemeral=True)
+        notification = await interaction.followup.send(
+            "✅ 구인 공고가 수정되었습니다!", ephemeral=True, wait=True
+        )
+        await notification.delete(delay=4)
 
     @edit_recruitment.autocomplete("공고")
     async def edit_recruitment_autocomplete(
