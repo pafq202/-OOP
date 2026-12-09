@@ -385,12 +385,17 @@ class ParticipantRemovalSelect(discord.ui.Select):
         self.battle_view.save_players()
         await interaction.response.defer(ephemeral=True)
         await self.post_message.edit(embed=self.battle_view.create_embed())
-        notification = await interaction.followup.send(
-            "✅ 참여자를 삭제하고 자리를 비웠습니다.",
-            ephemeral=True,
-            wait=True,
+        await interaction.edit_original_response(
+            content="✅ 참여자를 삭제하고 자리를 비웠습니다.",
+            view=None,
         )
-        await notification.delete(delay=4)
+        await asyncio.sleep(3)
+        try:
+            await interaction.delete_original_response()
+        except discord.NotFound:
+            pass
+        except discord.HTTPException as e:
+            print(f"❌ 참여자 삭제 안내 삭제 실패: {e}")
 
 
 class ParticipantRemovalView(discord.ui.View):

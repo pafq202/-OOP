@@ -50,12 +50,13 @@ class CompletionNotificationTests(unittest.IsolatedAsyncioTestCase):
         await WhitelistResetButton.callback(SimpleNamespace(), interaction)
         self.assertEqual(interaction.response.edit_message.await_args.kwargs["delete_after"], 4)
 
-    async def test_participant_removal_confirmation_expires(self):
-        notification = SimpleNamespace(delete=AsyncMock())
+    @patch("cogs.recruitment.asyncio.sleep", new_callable=AsyncMock)
+    async def test_participant_removal_confirmation_expires(self, sleep):
         interaction = SimpleNamespace(
             user=SimpleNamespace(id=1),
             response=SimpleNamespace(defer=AsyncMock()),
-            followup=SimpleNamespace(send=AsyncMock(return_value=notification)),
+            edit_original_response=AsyncMock(),
+            delete_original_response=AsyncMock(),
         )
         battle = SimpleNamespace(
             author_id=1, players=[1, 2], save_players=Mock(), create_embed=Mock()
@@ -67,7 +68,26 @@ class CompletionNotificationTests(unittest.IsolatedAsyncioTestCase):
         )
         await ParticipantRemovalSelect.callback(select, interaction)
         self.assertEqual(battle.players, [1, None])
-        notification.delete.assert_awaited_once_with(delay=4)
+        interaction.response.defer.assert_awaited_once()
+        select.post_message.edit.assert_awaited_once()
+        interaction.edit_original_response.assert_awaited_once_with(
+            content="✅ 참여자를 삭제하고 자리를 비웠습니다.", view=None
+        )
+        sleep.assert_awaited_once_with(3)
+        interaction.delete_original_response.assert_awaited_once_with()
+
+    async def test_unauthorized_participant_removal_keeps_menu(self):
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=3),
+            response=SimpleNamespace(send_message=AsyncMock()),
+            edit_original_response=AsyncMock(),
+        )
+        battle = SimpleNamespace(author_id=1, players=[1, 2], save_players=Mock())
+        select = SimpleNamespace(battle_view=battle, values=["1"])
+        await ParticipantRemovalSelect.callback(select, interaction)
+        self.assertEqual(battle.players, [1, 2])
+        interaction.response.send_message.assert_awaited_once()
+        interaction.edit_original_response.assert_not_awaited()
 
     @patch("cogs.recruitment.record_recruitment_created")
     @patch("cogs.recruitment.BattleView")
