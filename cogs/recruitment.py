@@ -1432,5 +1432,28 @@ class Recruitment(commands.Cog):
 
 
 async def setup(bot: commands.Bot):
-    """Cog 로드"""
+    """Cog와 저장된 공고의 영구 버튼 뷰를 로드"""
     await bot.add_cog(Recruitment(bot))
+
+    for stored_message_id, data in load_battle_data().items():
+        try:
+            message_id = int(stored_message_id)
+        except (TypeError, ValueError):
+            print(f"❌ 공고 버튼 복원 오류: 잘못된 메시지 ID {stored_message_id!r}")
+            continue
+
+        if not isinstance(data, dict):
+            print(f"❌ 공고 버튼 복원 오류: 메시지 {message_id}의 저장 데이터가 올바르지 않습니다.")
+            continue
+
+        view = BattleView(
+            message_id=message_id,
+            game_time=data.get("game_time", "미정"),
+            game_type=data.get("game_type", "미정"),
+            max_players=data.get("max_players", 4),
+            voice_channel=data.get("voice_channel", "미정"),
+            voice_channel_id=data.get("voice_channel_id"),
+            author_id=data.get("author_id"),
+            guild_id=data.get("guild_id"),
+        )
+        bot.add_view(view, message_id=message_id)

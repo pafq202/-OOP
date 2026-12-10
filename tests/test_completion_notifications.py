@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
 from cogs.recruitment import (
+    BattleView,
     GameTimeModal,
     GameTypeModal,
     ParticipantRemovalSelect,
@@ -10,10 +11,56 @@ from cogs.recruitment import (
     Recruitment,
     WhitelistResetButton,
     WhitelistSelect,
+    setup,
 )
 
 
 class CompletionNotificationTests(unittest.IsolatedAsyncioTestCase):
+    @patch("cogs.recruitment.load_battle_data", return_value={
+        "123": {
+            "players": [1, None],
+            "game_time": "오후 9시",
+            "game_type": "경쟁",
+            "max_players": 2,
+            "voice_channel": "#경쟁전",
+            "voice_channel_id": 789,
+            "author_id": 1,
+            "guild_id": 100,
+        },
+        "456": {
+            "players": [2, 3],
+            "game_time": "오후 10시",
+            "game_type": "일반",
+            "max_players": 2,
+            "voice_channel": "#일반",
+            "voice_channel_id": 790,
+            "author_id": 2,
+            "guild_id": 101,
+        },
+    })
+    async def test_setup_restores_persistent_views_for_saved_recruitments(self, load_data):
+        bot = SimpleNamespace(add_cog=AsyncMock(), add_view=Mock())
+
+        await setup(bot)
+
+        bot.add_cog.assert_awaited_once()
+        self.assertEqual(bot.add_view.call_count, 2)
+        restored_views = bot.add_view.call_args_list
+        self.assertEqual(
+            [kwargs["message_id"] for _, kwargs in restored_views], [123, 456]
+        )
+        self.assertEqual(
+            [view.players for (view,), _ in restored_views], [[1, None], [2, 3]]
+        )
+        self.assertEqual(
+            [(view.game_time, view.game_type, view.max_players) for (view,), _ in restored_views],
+            [("오후 9시", "경쟁", 2), ("오후 10시", "일반", 2)],
+        )
+        for (view,), kwargs in restored_views:
+            self.assertIsInstance(view, BattleView)
+            self.assertIsNone(view.timeout)
+            self.assertEqual(kwargs["message_id"], view.message_id)
+
     async def test_form_setting_notices_expire(self):
         for modal, field, value in (
             (GameTimeModal, "game_time", "오후 9시"),
