@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 import logging
 import asyncio
 from utils import server_logger
+from utils.usage_registry import record_usage
 import time
 
 # 환경변수 로드
@@ -36,6 +37,35 @@ directory = os.path.dirname(os.path.abspath(__file__))
 # 재연결 시도 횟수 추적
 reconnect_attempts = 0
 MAX_RECONNECT_ATTEMPTS = 15
+
+
+@bot.event
+async def on_interaction(interaction: discord.Interaction):
+    if (
+        interaction.guild is None
+        or interaction.user.bot
+        or interaction.type not in (
+            discord.InteractionType.application_command,
+            discord.InteractionType.component,
+            discord.InteractionType.modal_submit,
+        )
+    ):
+        return
+    try:
+        record_usage(interaction.guild, interaction.user)
+    except (OSError, ValueError, KeyError, TypeError):
+        log.exception("❌ 봇 사용자 명단 저장 실패")
+
+
+@bot.event
+async def on_command(ctx):
+    if ctx.guild is None or ctx.author.bot:
+        return
+    try:
+        record_usage(ctx.guild, ctx.author)
+    except (OSError, ValueError, KeyError, TypeError):
+        log.exception("❌ 봇 사용자 명단 저장 실패")
+
 
 @bot.event
 async def on_ready():
